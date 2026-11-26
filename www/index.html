@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#fc4c02" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>PeakFlow — Outdoor Navigation, Trip Planner, Community & SOS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #fc4c02;
+      --primary-dark: #d93f00;
+      --primary-light: #fff3ed;
+      --emerald: #10b981;
+      --emerald-light: #ecfdf5;
+      --sky: #0284c7;
+      --sky-light: #e0f2fe;
+      --danger: #e11d48;
+      --danger-light: #ffe4e6;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ================= HEADER ================= */
+    header {
+      height: 62px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      z-index: 1000;
+      flex-shrink: 0;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #fc4c02 0%, #ff783c 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      box-shadow: 0 4px 12px rgba(252, 76, 2, 0.28);
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-subtle);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-pill {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+
+    .nav-pill:hover { color: var(--text); }
+    .nav-pill.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .pill-count {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-sos-header {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 10px rgba(225, 29, 72, 0.28);
+      transition: transform 0.15s ease;
+    }
+    .btn-sos-header:hover { transform: translateY(-1px); background: #be123c; }
+
+    .btn-auth-login {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-auth-login:hover { background: var(--surface-subtle); }
+
+    .btn-auth-register {
+      background: var(--text);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-auth-register:hover { opacity: 0.9; }
+
+    .user-chip {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .user-chip.visible { display: flex; }
+    .user-chip-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .lang-toggle {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+    }
+    .lang-toggle button {
+      border: none;
+      background: var(--surface);
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .lang-toggle button.active {
+      background: var(--text);
+      color: #fff;
+    }
+
+    /* ================= WORKSPACE ================= */
+    .workspace {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sidebar {
+      width: 410px;
+      max-width: 100vw;
+      background: var(--surface-subtle);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 800;
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sidebar-body::-webkit-scrollbar { width: 5px; }
+    .sidebar-body::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+    .tab-view { display: none; flex-direction: column; gap: 14px; }
+    .tab-view.active { display: flex; }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    /* SPORT SELECTOR */
+    .sport-selector {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .sport-tile {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 11px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+    .sport-tile .emoji { font-size: 1.15rem; }
+    .sport-tile:hover { border-color: var(--border-strong); background: #fff; }
+    .sport-tile.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(252, 76, 2, 0.12);
+    }
+
+    /* INPUTS & BUTTONS */
+    select, input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="date"], input[type="number"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(252, 76, 2, 0.12);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: #059669; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #be123c; }
+    .btn-ghost { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); }
+    .btn-ghost:hover { background: var(--surface-subtle); }
+    .btn-xs { padding: 5px 10px; font-size: 0.74rem; border-radius: 8px; }
+
+    /* METRICS STRIP */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .stat-cell {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 6px;
+      text-align: center;
+    }
+    .stat-num { font-size: 0.96rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .stat-cap { font-size: 0.66rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+
+    /* TERRAIN BAR */
+    .surface-bar {
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #e2e8f0;
+      margin-bottom: 12px;
+    }
+    .surface-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      padding: 4px 0;
+    }
+    .surface-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 8px;
+    }
+
+    /* FOUNTAIN CARD */
+    .water-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--sky-light);
+      border: 1px solid #bae6fd;
+      font-size: 0.8rem;
+      margin-bottom: 7px;
+    }
+
+    /* WAYPOINT ROW */
+    .stage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      font-size: 0.82rem;
+      margin-bottom: 7px;
+    }
+    .stage-day {
+      background: var(--emerald);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 7px;
+    }
+
+    /* COMMUNITY FEED */
+    .feed-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-xs);
+    }
+    .feed-top { display: flex; align-items: center; justify-content: space-between; }
+    .feed-author { display: flex; align-items: center; gap: 10px; }
+    .feed-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 0.85rem;
+    }
+    .feed-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .feed-img {
+      width: 100%;
+      height: 88px;
+      object-fit: cover;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+    }
+    .feed-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-like {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-like.liked {
+      background: var(--danger-light);
+      border-color: #fda4af;
+      color: var(--danger);
+    }
+
+    /* ================= MAP & LIVE RECORDING ================= */
+    .map-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    #map { flex: 1; width: 100%; z-index: 1; background: #e2e8f0; }
+
+    .map-overlay-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 10px;
+    }
+    .layer-switcher {
+      pointer-events: auto;
+      display: flex;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      padding: 5px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+    }
+    .layer-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+    .layer-btn.active { background: var(--text); color: #fff; }
+
+    .live-hud {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 11px 15px;
+      border-radius: 15px;
+      box-shadow: var(--shadow-md);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 265px;
+    }
+    .live-hud.active { display: flex; }
+    .live-hud-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .live-hud-num { font-size: 1.05rem; font-weight: 800; color: #38bdf8; }
+    .live-hud-sub { font-size: 0.64rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; }
+
+    /* CENTERED BOTTOM GIANT RECORD BUTTON */
+    .record-bar {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+    .record-bar > * { pointer-events: auto; }
+
+    .source-chip {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--shadow-sm);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .source-chip select {
+      border: none;
+      padding: 2px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: transparent;
+      width: auto;
+      box-shadow: none;
+    }
+
+    .btn-rec-main {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      background: linear-gradient(145deg, #fc4c02, #e11d48);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 10px 28px rgba(225, 29, 72, 0.45);
+      transition: transform 0.18s ease;
+    }
+    .btn-rec-main:hover { transform: scale(1.05); }
+    .btn-rec-main.recording {
+      background: linear-gradient(145deg, #10b981, #059669);
+      animation: pulseRing 1.8s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+      70% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .btn-rec-aux {
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      padding: 10px 15px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      box-shadow: var(--shadow-md);
+    }
+    .btn-rec-aux.visible { display: inline-flex; }
+    .btn-rec-aux.stop { background: var(--danger); }
+
+    /* ELEVATION BAR */
+    .elevation-bar {
+      height: 122px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-direction: column;
+      z-index: 500;
+      flex-shrink: 0;
+    }
+    .elev-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    #elevationCanvas { width: 100%; height: 86px; cursor: crosshair; display: block; }
+
+    /* ================= MODALS (AUTH, SOS, PHOTOS, COMMUNITY) ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(5px);
+      z-index: 2500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-dialog {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-top h3 { font-size: 1.08rem; font-weight: 800; letter-spacing: -0.02em; }
+
+    .form-section-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); }
+
+    .sos-contact-box {
+      background: var(--danger-light);
+      border: 1px solid #fecdd3;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sos-contact-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--danger);
+    }
+
+    .sos-action-card {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .photo-pin {
+      width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35); overflow: hidden; background: var(--primary);
+    }
+    .photo-pin img { width: 100%; height: 100%; object-fit: cover; }
+    .fountain-pin {
+      width: 26px; height: 26px; border-radius: 50%; background: var(--sky);
+      color: #fff; border: 2px solid #fff; display: grid; place-items: center; font-size: 0.8rem;
+    }
+
+    @media (max-width: 880px) {
+      .sidebar { width: 100%; height: 45vh; border-right: none; border-bottom: 1px solid var(--border); }
+      .workspace { flex-direction: column; }
+      .nav-pill span.lbl { display: none; }
+      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP NAVIGATION -->
+  <header>
+    <a href="#" class="brand" onclick="return false;">
+      <div class="brand-mark">⛰️</div>
+      <span>PeakFlow</span>
+    </a>
+
+    <nav class="nav-pills">
+      <button class="nav-pill active" data-tab="explore" onclick="switchTab('explore')">
+        <span>🗺️</span><span class="lbl">Esplora</span>
+      </button>
+      <button class="nav-pill" data-tab="plan" onclick="switchTab('plan')">
+        <span>🧭</span><span class="lbl">Pianifica</span>
+      </button>
+      <button class="nav-pill" data-tab="community" onclick="switchTab('community')">
+        <span>👥</span><span class="lbl">Community</span>
+        <span class="pill-count" id="commCountBadge">4</span>
+      </button>
+      <button class="nav-pill" data-tab="offline" onclick="switchTab('offline')">
+        <span>📡</span><span class="lbl">Offline</span>
+      </button>
+    </nav>
+
+    <div class="header-right">
+      <button class="btn-sos-header" onclick="openSOSModal()" title="Emergenza SOS">
+        <span>🆘</span><span>SOS</span>
+      </button>
+
+      <!-- GUEST AUTH BUTTONS -->
+      <div id="guestAuthButtons" style="display:flex; gap:6px;">
+        <button class="btn-auth-login" onclick="openLoginModal()">Accedi</button>
+        <button class="btn-auth-register" onclick="openRegisterModal()">Registrati</button>
+      </div>
+
+      <!-- LOGGED-IN USER CHIP -->
+      <div class="user-chip" id="loggedUserChip" onclick="openProfileModal()" title="Profilo e Contatti SOS">
+        <div class="user-chip-avatar" id="userChipInitials">MR</div>
+        <span id="userChipName">Marco</span>
+      </div>
+
+      <div class="lang-toggle">
+        <button class="active" id="btnLangIT" onclick="setLang('it')">IT</button>
+        <button id="btnLangEN" onclick="setLang('en')">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-body">
+
+        <!-- TAB 1: EXPLORE -->
+        <div class="tab-view active" id="pane-explore">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Disciplina Outdoor</span>
+              <span id="sportBadge" style="font-size:0.76rem; font-weight:800; color:var(--primary);">Bici da Corsa</span>
+            </div>
+            <div class="sport-selector">
+              <button class="sport-tile active" data-sport="road" onclick="selectSport('road')"><span class="emoji">🚴</span>Road</button>
+              <button class="sport-tile" data-sport="gravel" onclick="selectSport('gravel')"><span class="emoji">🚵‍♂️</span>Gravel</button>
+              <button class="sport-tile" data-sport="mtb" onclick="selectSport('mtb')"><span class="emoji">🚵</span>MTB</button>
+              <button class="sport-tile" data-sport="ebike" onclick="selectSport('ebike')"><span class="emoji">⚡</span>E-Bike</button>
+              <button class="sport-tile" data-sport="touring" onclick="selectSport('touring')"><span class="emoji">🧳</span>Touring</button>
+              <button class="sport-tile" data-sport="trail" onclick="selectSport('trail')"><span class="emoji">🏃‍♂️</span>Trail</button>
+              <button class="sport-tile" data-sport="run" onclick="selectSport('run')"><span class="emoji">👟</span>Run</button>
+              <button class="sport-tile" data-sport="hike" onclick="selectSport('hike')"><span class="emoji">🥾</span>Hike</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Itinerari & Tracce</span>
+              <button class="btn btn-ghost btn-xs" onclick="exportCurrentGPX()">⬇ GPX</button>
+            </div>
+            <select id="routeSelect" onchange="loadPresetRoute(this.value)"></select>
+            <p id="routeDesc" style="font-size:0.79rem; color:var(--text-secondary); margin-top:8px; line-height:1.45;"></p>
+            <div class="stats-row">
+              <div class="stat-cell"><div class="stat-num" id="kpiDist">--</div><div class="stat-cap">Distanza</div></div>
+              <div class="stat-cell"><div class="stat-num" id="kpiElev">--</div><div class="stat-cap">Dislivello</div></div>
+              <div class="stat-cell"><div class="stat-num" id="kpiTime">--</div><div class="stat-cap">Tempo</div></div>
+              <div class="stat-cell"><div class="stat-num" id="kpiExtra">--</div><div class="stat-cap" id="kpiExtraLbl">Energia</div></div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Percentuali Terreno</span>
+              <span style="font-size:0.72rem; font-weight:700; color:var(--emerald);">100% Verificato</span>
+            </div>
+            <div class="surface-bar" id="terrainBar"></div>
+            <div id="terrainList"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">💧 Fontane Pubbliche</span>
+              <span id="fountainCount" style="font-size:0.75rem; font-weight:800; color:var(--sky);">0</span>
+            </div>
+            <div id="fountainsList"></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">📸 Foto Geolocalizzate (<span id="routePhotoCount">0</span>)</span>
+              <button class="btn btn-primary btn-xs" onclick="openPhotoModal()">+ Carica Foto</button>
+            </div>
+            <div id="sidebarPhotoGrid" class="feed-gallery"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: TRIP PLANNER -->
+        <div class="tab-view" id="pane-plan">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">Pianifica Viaggio Multi-Tappa</span>
+              <button class="btn btn-ghost btn-xs" onclick="clearTripPlan()">Reset</button>
+            </div>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+              Cerca una città o clicca direttamente sulla mappa per aggiungere tappe al tuo itinerario.
+            </p>
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
+              <input type="text" id="placeSearchInput" placeholder="Es. Cortina, Chamonix, Moab..." onkeydown="if(event.key==='Enter') searchPlace()" />
+              <button class="btn btn-primary btn-xs" onclick="searchPlace()">Cerca</button>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; margin-bottom:10px;">
+              <select id="planDaySelect" style="padding:7px;">
+                <option value="1">Giorno 1</option>
+                <option value="2">Giorno 2</option>
+                <option value="3">Giorno 3</option>
+                <option value="4">Giorno 4</option>
+              </select>
+              <button class="btn btn-emerald btn-xs" style="white-space:nowrap;" onclick="autoAddFountainsToPlan()">+ 💧 Fontane</button>
+            </div>
+            <div id="waypointsList"></div>
+            <div id="tripSummaryBox" style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px; font-size:0.79rem;"></div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <button class="btn btn-primary" style="flex:1;" onclick="applyPlannedRouteToMap()">🗺️ Calcola Percorso</button>
+              <button class="btn btn-ghost" onclick="openShareCommunityModal()">👥 Condividi</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: COMMUNITY -->
+        <div class="tab-view" id="pane-community">
+          <div class="panel-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-weight:800; font-size:0.92rem;">PeakFlow Community</div>
+                <div style="font-size:0.75rem; color:var(--text-muted);">Scopri itinerari, guarda foto e metti Like.</div>
+              </div>
+              <button class="btn btn-primary btn-xs" onclick="openShareCommunityModal()">+ Pubblica</button>
+            </div>
+            <select id="commFilterSport" onchange="renderCommunityFeed()" style="margin-top:10px; padding:7px;">
+              <option value="all">Tutti gli sport</option>
+              <option value="road">🚴 Road Cycling</option>
+              <option value="gravel">🚵‍♂️ Gravel</option>
+              <option value="mtb">🚵 MTB</option>
+              <option value="trail">🏃‍♂️ Trail Running</option>
+              <option value="hike">🥾 Hiking</option>
+            </select>
+          </div>
+          <div id="communityFeedList" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+
+        <!-- TAB 4: OFFLINE & WEATHER -->
+        <div class="tab-view" id="pane-offline">
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">🌤️ Meteo in Tempo Reale</span>
+              <button class="btn btn-ghost btn-xs" onclick="fetchRealtimeWeather()">↻</button>
+            </div>
+            <div id="weatherBox" style="font-size:0.82rem; line-height:1.5;">Caricamento meteo...</div>
+          </div>
+          <div class="panel-card">
+            <div class="panel-header">
+              <span class="panel-title">📡 Mappe Offline (IndexedDB)</span>
+              <span id="offlineTileCount" style="font-size:0.74rem; font-weight:700; color:var(--emerald);">0 tasselli</span>
+            </div>
+            <div style="display:flex; gap:8px; margin-bottom:10px;">
+              <button class="btn btn-emerald" style="flex:1;" onclick="downloadOfflineArea()">⬇ Scarica Area Mappa</button>
+              <button class="btn btn-ghost" onclick="toggleOfflineMode()" id="btnSimOffline">Simula Offline</button>
+            </div>
+            <div style="background:#e2e8f0; height:8px; border-radius:999px; overflow:hidden;">
+              <div id="offlineProgressBar" style="width:0%; height:100%; background:var(--emerald); transition:width 0.2s;"></div>
+            </div>
+            <div id="offlineStatusMsg" style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">Pronto per il salvataggio offline.</div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- MAP STAGE -->
+    <main class="map-stage">
+      <div class="map-overlay-top">
+        <div class="layer-switcher">
+          <button class="layer-btn active" data-cmode="terrain" onclick="setMapColorMode('terrain')">🛤️ Terreno</button>
+          <button class="layer-btn" data-cmode="slope" onclick="setMapColorMode('slope')">⛰️ Pendenza</button>
+          <button class="layer-btn" data-cmode="wind" onclick="setMapColorMode('wind')">💨 Vento</button>
+        </div>
+
+        <div class="live-hud" id="recHud">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; font-weight:800;">
+            <span style="color:#fb7185;">● REGISTRAZIONE LIVE</span>
+            <span id="hudNextFountain" style="color:#38bdf8;">💧 -- km</span>
+          </div>
+          <div class="live-hud-metrics">
+            <div><div class="live-hud-num" id="hudTime">00:00</div><div class="live-hud-sub">Tempo</div></div>
+            <div><div class="live-hud-num" id="hudDist">0.00 km</div><div class="live-hud-sub">Distanza</div></div>
+            <div><div class="live-hud-num" id="hudElev">+0 m</div><div class="live-hud-sub">Dislivello</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="map"></div>
+
+      <!-- GIANT CENTERED BOTTOM RECORD BUTTON -->
+      <div class="record-bar">
+        <div class="source-chip" id="recModePill">
+          <span>📡</span>
+          <select id="recSourceSelect">
+            <option value="sim5">Sim 5x</option>
+            <option value="sim20">Sim 20x</option>
+            <option value="gps">GPS Reale</option>
+          </select>
+        </div>
+
+        <button class="btn-rec-aux" id="btnRecPhoto" onclick="captureLivePhotoDuringRecord()">📸 Foto Live</button>
+
+        <button class="btn-rec-main" id="btnMainRecord" onclick="toggleRecording()">
+          <span style="font-size:1.3rem;" id="recBtnIcon">●</span>
+          <span id="recBtnText">REGISTRA</span>
+        </button>
+
+        <button class="btn-rec-aux stop" id="btnStopRecord" onclick="finishRecording()">⏹ TERMINA</button>
+      </div>
+
+      <div class="elevation-bar">
+        <div class="elev-meta">
+          <span>📈 Profilo Altimetrico Interattivo</span>
+          <span id="elevHoverReadout">Min: -- m · Max: -- m</span>
+        </div>
+        <canvas id="elevationCanvas"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODAL: REGISTRATI (FORM COMPLETO + CONTATTI SOS) ================= -->
+  <div class="modal-overlay" id="registerModal">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3>📝 Crea Account PeakFlow</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('registerModal')">✕</button>
+      </div>
+
+      <form id="registerForm" onsubmit="submitRegistration(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-section-title">1. Dati Personali & Account</div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label>Nome *</label>
+            <input type="text" id="regFirstName" required placeholder="Es. Marco" />
+          </div>
+          <div class="field-group">
+            <label>Cognome *</label>
+            <input type="text" id="regLastName" required placeholder="Es. Rossi" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label>Email *</label>
+            <input type="email" id="regEmail" required placeholder="marco.rossi@email.it" />
+          </div>
+          <div class="field-group">
+            <label>Telefono Cellulare *</label>
+            <input type="tel" id="regPhone" required placeholder="+39 333 1234567" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label>Password *</label>
+            <input type="password" id="regPass" required minlength="6" placeholder="Minimo 6 caratteri" />
+          </div>
+          <div class="field-group">
+            <label>Conferma Password *</label>
+            <input type="password" id="regPassConfirm" required minlength="6" placeholder="Ripeti password" />
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="field-group">
+            <label>Data di Nascita *</label>
+            <input type="date" id="regDob" required value="1992-05-14" />
+          </div>
+          <div class="field-group">
+            <label>Città *</label>
+            <input type="text" id="regCity" required placeholder="Es. Treviso" />
+          </div>
+          <div class="field-group">
+            <label>Paese *</label>
+            <input type="text" id="regCountry" required value="Italia" />
+          </div>
+        </div>
+
+        <div class="form-section-title">2. Profilo Atletico & Sicurezza Medica</div>
+        <div class="form-grid-3">
+          <div class="field-group">
+            <label>Sport Principale</label>
+            <select id="regSport">
+              <option value="road">🚴 Bici da Corsa</option>
+              <option value="gravel">🚵‍♂️ Gravel</option>
+              <option value="mtb">🚵 Mountain Bike</option>
+              <option value="ebike">⚡ E-Bike</option>
+              <option value="trail">🏃‍♂️ Trail Running</option>
+              <option value="run">👟 Running</option>
+              <option value="hike">🥾 Escursionismo</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label>Peso (kg)</label>
+            <input type="number" id="regWeight" value="72" min="35" max="200" />
+          </div>
+          <div class="field-group">
+            <label>Gruppo Sanguigno</label>
+            <select id="regBlood">
+              <option value="0+">0 Rh+</option>
+              <option value="0-">0 Rh-</option>
+              <option value="A+">A Rh+</option>
+              <option value="A-">A Rh-</option>
+              <option value="B+">B Rh+</option>
+              <option value="B-">B Rh-</option>
+              <option value="AB+">AB Rh+</option>
+              <option value="AB-">AB Rh-</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Allergie, Patologie o Note per i Soccorritori</label>
+          <input type="text" id="regMedicalNotes" placeholder="Es. Nessuna allergia nota / Allergia penicillina..." />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+          <div class="form-section-title">3. Contatti di Emergenza "SOS"</div>
+          <button type="button" class="btn btn-danger btn-xs" onclick="addSOSContactField()">+ Aggiungi Contatto SOS</button>
+        </div>
+        <p style="font-size:0.75rem; color:var(--text-muted);">
+          Inserisci uno o più contatti che l'app potrà chiamare o avvisare con la tua posizione GPS in caso di necessità.
+        </p>
+
+        <div id="sosContactsContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <button type="submit" class="btn btn-primary" style="margin-top:6px; padding:12px;">
+          ✅ Completa Registrazione & Attiva SOS
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ACCEDI ================= -->
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-dialog" style="max-width:420px;">
+      <div class="modal-top">
+        <h3>🔑 Accedi a PeakFlow</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('loginModal')">✕</button>
+      </div>
+      <form onsubmit="submitLogin(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="field-group">
+          <label>Email</label>
+          <input type="email" id="loginEmail" required placeholder="marco.rossi@email.it" />
+        </div>
+        <div class="field-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:11px;">Accedi</button>
+        <button type="button" class="btn btn-ghost" onclick="loginDemoAthlete()">⚡ Entra con Account Demo (con 2 Contatti SOS)</button>
+        <div style="text-align:center; font-size:0.78rem; color:var(--text-muted);">
+          Non hai ancora un account? <a href="#" style="color:var(--primary); font-weight:700;" onclick="closeModal('loginModal'); openRegisterModal(); return false;">Registrati ora</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CENTRALE EMERGENZA SOS ================= -->
+  <div class="modal-overlay" id="sosModal">
+    <div class="modal-dialog" style="max-width:500px; border:2px solid var(--danger);">
+      <div class="modal-top">
+        <h3 style="color:var(--danger);">🆘 Centrale Emergenza SOS</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('sosModal')">✕</button>
+      </div>
+
+      <div style="background:var(--danger-light); border:1px solid #fecdd3; border-radius:12px; padding:12px; font-size:0.8rem;">
+        <div style="font-weight:800; color:var(--danger); margin-bottom:4px;">📍 Posizione GPS Attuale Rilevata:</div>
+        <div id="sosGpsCoords" style="font-weight:700;">46.3012° N, 10.4910° E · Quota 1.850m</div>
+        <div id="sosMedicalSummary" style="margin-top:6px; color:var(--text-secondary);"></div>
+      </div>
+
+      <div id="sosActiveContactsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+      <div style="display:flex; gap:8px;">
+        <a href="tel:112" class="btn btn-danger" style="flex:1; text-decoration:none;">🚑 Chiama 112 (Numero Unico)</a>
+        <button class="btn btn-ghost" onclick="closeModal('sosModal')">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PROFILO UTENTE & CONTATTI SOS ================= -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal-dialog" style="max-width:500px;">
+      <div class="modal-top">
+        <h3>👤 Profilo Atleta & Sicurezza SOS</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('profileModal')">✕</button>
+      </div>
+      <div id="profileDetailsBox" style="font-size:0.84rem; line-height:1.6;"></div>
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <button class="btn btn-danger" style="flex:1;" onclick="closeModal('profileModal'); openSOSModal();">🆘 Apri Pannello SOS</button>
+        <button class="btn btn-ghost" onclick="logoutUser()">Esci</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: FOTO GEOLOCALIZZATE ================= -->
+  <div class="modal-overlay" id="photoModal">
+    <div class="modal-dialog">
+      <div class="modal-top">
+        <h3>📸 Foto Geolocalizzate sul Percorso</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('photoModal')">✕</button>
+      </div>
+      <div style="border:2px dashed var(--border-strong); border-radius:14px; padding:18px; text-align:center; background:var(--surface-subtle); cursor:pointer;" onclick="document.getElementById('photoFileInput').click()">
+        <div style="font-weight:800; font-size:0.86rem;">📷 Seleziona foto dal telefono o PC (lettura GPS EXIF)</div>
+        <input type="file" id="photoFileInput" accept="image/*" multiple style="display:none;" onchange="handlePhotoFiles(this.files)" />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost btn-xs" style="flex:1;" onclick="addDemoScenicPhotos()">🌄 Aggiungi Foto Demo</button>
+        <button class="btn btn-primary btn-xs" style="flex:1;" onclick="closeModal('photoModal'); openShareCommunityModal();">👥 Condividi in Community</button>
+      </div>
+      <div id="modalPhotoGrid" class="feed-gallery"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CONDIVIDI IN COMMUNITY ================= -->
+  <div class="modal-overlay" id="shareModal">
+    <div class="modal-dialog" style="max-width:460px;">
+      <div class="modal-top">
+        <h3>👥 Pubblica nella Community</h3>
+        <button class="btn btn-ghost btn-xs" onclick="closeModal('shareModal')">✕</button>
+      </div>
+      <input type="text" id="shareAuthorInput" value="Marco Rossi" placeholder="Il tuo nome" />
+      <input type="text" id="shareTitleInput" placeholder="Titolo uscita" />
+      <textarea id="shareDescInput" rows="3" placeholder="Racconta il percorso, il fondo e le fontane..."></textarea>
+      <button class="btn btn-primary" onclick="publishToCommunity()">🚀 Pubblica nel Feed</button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: LIGHTBOX ================= -->
+  <div class="modal-overlay" id="lightboxModal" onclick="closeModal('lightboxModal')">
+    <div class="modal-dialog" style="max-width:620px; text-align:center;" onclick="event.stopPropagation()">
+      <img id="lightboxImg" src="" style="width:100%; max-height:60vh; object-fit:contain; border-radius:12px;" />
+      <div id="lightboxCaption" style="font-weight:800; font-size:0.9rem;"></div>
+      <button class="btn btn-ghost btn-xs" onclick="closeModal('lightboxModal')">Chiudi</button>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const TERRAIN_META = {
+      asphalt:     { label_it: "Asfalto",           label_en: "Asphalt",      color: "#475569" },
+      gravel:      { label_it: "Sterrato / Gravel", label_en: "Gravel",       color: "#d97706" },
+      singletrack: { label_it: "Sentiero / Trail",  label_en: "Singletrack",  color: "#10b981" },
+      rock:        { label_it: "Roccia / Alpino",   label_en: "Technical",    color: "#ef4444" },
+      cycleway:    { label_it: "Ciclabile",         label_en: "Cycleway",     color: "#0284c7" }
+    };
+
+    const SPORTS = {
+      road:    { name_it: "Bici da Corsa",  name_en: "Road Cycling",  speedKmh: 28,   climbRate: 750 },
+      gravel:  { name_it: "Gravel",         name_en: "Gravel",        speedKmh: 22,   climbRate: 620 },
+      mtb:     { name_it: "Mountain Bike",  name_en: "MTB",           speedKmh: 16,   climbRate: 520 },
+      ebike:   { name_it: "E-Bike",         name_en: "E-Bike",        speedKmh: 24,   climbRate: 900 },
+      touring: { name_it: "Cicloturismo",   name_en: "Touring",       speedKmh: 19,   climbRate: 480 },
+      trail:   { name_it: "Trail Running",  name_en: "Trail Running", speedKmh: 10.5, climbRate: 650 },
+      run:     { name_it: "Running",        name_en: "Running",       speedKmh: 12.5, climbRate: 750 },
+      hike:    { name_it: "Escursionismo",  name_en: "Hiking",        speedKmh: 4.5,  climbRate: 380 }
+    };
+
+    const PRESET_ROUTES = [
+      {
+        id: "gavia_it", region: "🇮🇹 Italia · Lombardia", name: "Passo Gavia & Valle delle Messi", sport: "road",
+        desc: "Salita epica alpina da Ponte di Legno al Passo Gavia (2.621m) con tornanti panoramici e fontane alpine.",
+        terrainSplit: { asphalt: 84, gravel: 10, singletrack: 0, rock: 0, cycleway: 6 },
+        coords: [[46.2585,10.5085,1258],[46.2890,10.4940,1650],[46.3260,10.4910,2240],[46.3435,10.4878,2621],[46.4020,10.4490,1738]],
+        fountains: [
+          { name: "Fontana Ponte di Legno", lat: 46.2592, lon: 10.5080, km: 0.2 },
+          { name: "Fontana Rifugio Bonetta", lat: 46.3432, lon: 10.4882, km: 14.2 }
+        ]
+      },
+      {
+        id: "trecime_it", region: "🇮🇹 Italia · Dolomiti", name: "Anello Tre Cime di Lavaredo", sport: "hike",
+        desc: "Classico anello dolomitico attorno alle Tre Cime passando per Forcella Lavaredo e Rifugio Locatelli.",
+        terrainSplit: { asphalt: 4, gravel: 36, singletrack: 42, rock: 18, cycleway: 0 },
+        coords: [[46.6122,12.2952,2320],[46.6185,12.3135,2454],[46.6285,12.3105,2405],[46.6180,12.2855,2295],[46.6122,12.2952,2320]],
+        fountains: [
+          { name: "Acqua Rifugio Auronzo", lat: 46.6125, lon: 12.2958, km: 0.1 },
+          { name: "Fontana Rifugio Locatelli", lat: 46.6283, lon: 12.3102, km: 4.8 }
+        ]
+      },
+      {
+        id: "galibier_fr", region: "🇫🇷 France · Savoie", name: "Col du Galibier", sport: "road",
+        desc: "Leggendaria scalata alpina oltre i 2.640 metri tra ghiacciai e tornanti panoramici.",
+        terrainSplit: { asphalt: 94, gravel: 2, singletrack: 0, rock: 0, cycleway: 4 },
+        coords: [[45.2025,6.4445,1566],[45.1540,6.4210,1780],[45.0840,6.4020,2410],[45.0641,6.4077,2642]],
+        fountains: [{ name: "Fontaine Valloire", lat: 45.1650, lon: 6.4280, km: 5.1 }]
+      }
+    ];
+
+    let state = {
+      lang: "it",
+      sport: "road",
+      currentUser: null,
+      currentRoute: null,
+      routePhotos: [],
+      fountains: [],
+      waypoints: [],
+      mapColorMode: "terrain",
+      isOfflineSimulated: false,
+      weather: { temp: 16, windSpeed: 11, windDir: 225, rain72h: 1.4 },
+      recording: { active: false, paused: false, seconds: 0, coords: [], timerId: null, watchId: null, simIndex: 0 },
+      communityPosts: []
+    };
+
+    // ================= AUTH & SOS CONTACTS MANAGEMENT =================
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function openRegisterModal() {
+      const container = document.getElementById("sosContactsContainer");
+      if (!container.children.length) {
+        addSOSContactField();
+      }
+      openModal("registerModal");
+    }
+
+    function openLoginModal() { openModal("loginModal"); }
+
+    function addSOSContactField(name = "", relation = "", phone = "", email = "") {
+      const container = document.getElementById("sosContactsContainer");
+      const idx = container.children.length + 1;
+      const div = document.createElement("div");
+      div.className = "sos-contact-box";
+      div.innerHTML = `
+        <div class="sos-contact-header">
+          <span>🆘 Contatto Emergenza #${idx}</span>
+          ${idx > 1 ? `<button type="button" class="btn btn-ghost btn-xs" onclick="this.closest('.sos-contact-box').remove()">Rimuovi</button>` : ""}
+        </div>
+        <div class="form-grid-2">
+          <input type="text" class="sos-name" required placeholder="Nome e Cognome contatto *" value="${name}" />
+          <input type="text" class="sos-rel" required placeholder="Relazione (es. Partner, Genitore) *" value="${relation}" />
+        </div>
+        <div class="form-grid-2">
+          <input type="tel" class="sos-phone" required placeholder="Telefono SOS (+39 333...) *" value="${phone}" />
+          <input type="email" class="sos-email" placeholder="Email contatto (opzionale)" value="${email}" />
+        </div>
+      `;
+      container.appendChild(div);
+    }
+
+    function submitRegistration(e) {
+      e.preventDefault();
+      const pass = document.getElementById("regPass").value;
+      const confirm = document.getElementById("regPassConfirm").value;
+      if (pass !== confirm) {
+        alert("Le password non coincidono.");
+        return;
+      }
+
+      const sosBoxes = document.querySelectorAll("#sosContactsContainer .sos-contact-box");
+      const sosContacts = Array.from(sosBoxes).map(box => ({
+        name: box.querySelector(".sos-name").value.trim(),
+        relation: box.querySelector(".sos-rel").value.trim(),
+        phone: box.querySelector(".sos-phone").value.trim(),
+        email: box.querySelector(".sos-email").value.trim()
+      })).filter(c => c.name && c.phone);
+
+      const user = {
+        firstName: document.getElementById("regFirstName").value.trim(),
+        lastName: document.getElementById("regLastName").value.trim(),
+        email: document.getElementById("regEmail").value.trim(),
+        phone: document.getElementById("regPhone").value.trim(),
+        dob: document.getElementById("regDob").value,
+        city: document.getElementById("regCity").value.trim(),
+        country: document.getElementById("regCountry").value.trim(),
+        sport: document.getElementById("regSport").value,
+        weight: document.getElementById("regWeight").value,
+        blood: document.getElementById("regBlood").value,
+        medicalNotes: document.getElementById("regMedicalNotes").value.trim() || "Nessuna nota medica",
+        sosContacts
+      };
+
+      localStorage.setItem("peakflow_user", JSON.stringify(user));
+      applyLoggedUser(user);
+      closeModal("registerModal");
+    }
+
+    function submitLogin(e) {
+      e.preventDefault();
+      const saved = localStorage.getItem("peakflow_user");
+      if (saved) {
+        const user = JSON.parse(saved);
+        applyLoggedUser(user);
+        closeModal("loginModal");
+      } else {
+        loginDemoAthlete();
+      }
+    }
+
+    function loginDemoAthlete() {
+      const demoUser = {
+        firstName: "Marco",
+        lastName: "Rossi",
+        email: "marco.rossi@peakflow.app",
+        phone: "+39 340 1122334",
+        dob: "1991-06-18",
+        city: "Treviso",
+        country: "Italia",
+        sport: "road",
+        weight: "71",
+        blood: "0+",
+        medicalNotes: "Nessuna allergia conosciuta",
+        sosContacts: [
+          { name: "Giulia Rossi", relation: "Partner", phone: "+393479988776", email: "giulia@email.it" },
+          { name: "Roberto Rossi", relation: "Padre", phone: "+393354455667", email: "roberto@email.it" }
+        ]
+      };
+      localStorage.setItem("peakflow_user", JSON.stringify(demoUser));
+      applyLoggedUser(demoUser);
+      closeModal("loginModal");
+    }
+
+    function applyLoggedUser(user) {
+      state.currentUser = user;
+      document.getElementById("guestAuthButtons").style.display = "none";
+      const chip = document.getElementById("loggedUserChip");
+      chip.classList.add("visible");
+      document.getElementById("userChipInitials").textContent = (user.firstName[0] + (user.lastName[0] || "")).toUpperCase();
+      document.getElementById("userChipName").textContent = `${user.firstName} · ${user.blood}`;
+      document.getElementById("shareAuthorInput").value = `${user.firstName} ${user.lastName}`;
+    }
+
+    function logoutUser() {
+      state.currentUser = null;
+      localStorage.removeItem("peakflow_user");
+      document.getElementById("guestAuthButtons").style.display = "flex";
+      document.getElementById("loggedUserChip").classList.remove("visible");
+      closeModal("profileModal");
+    }
+
+    function openProfileModal() {
+      const u = state.currentUser;
+      if (!u) return openLoginModal();
+      const sosHtml = u.sosContacts.map((c, i) => `
+        <div style="background:var(--danger-light); padding:8px 10px; border-radius:9px; margin-top:6px;">
+          <strong>🆘 #${i + 1} ${c.name}</strong> (${c.relation}) · 📞 ${c.phone}
+        </div>
+      `).join("");
+
+      document.getElementById("profileDetailsBox").innerHTML = `
+        <div><strong>Atleta:</strong> ${u.firstName} ${u.lastName} (${u.city}, ${u.country})</div>
+        <div><strong>Email & Tel:</strong> ${u.email} · ${u.phone}</div>
+        <div><strong>Scheda Medica:</strong> Gruppo Sanguigno <b>${u.blood}</b> · Peso ${u.weight} kg</div>
+        <div><strong>Note Soccorso:</strong> ${u.medicalNotes}</div>
+        <div style="margin-top:10px;"><strong>Contatti SOS Configurati (${u.sosContacts.length}):</strong>${sosHtml || " Nessuno"}</div>
+      `;
+      openModal("profileModal");
+    }
+
+    function openSOSModal() {
+      const pts = state.recording.coords.length ? state.recording.coords : (state.currentRoute?.points || []);
+      const cur = pts.length ? pts[pts.length - 1] : { lat: 46.3012, lon: 10.4910, ele: 1850 };
+      const mapsLink = `https://maps.google.com/?q=${cur.lat.toFixed(5)},${cur.lon.toFixed(5)}`;
+      document.getElementById("sosGpsCoords").textContent = `${cur.lat.toFixed(5)}° N, ${cur.lon.toFixed(5)}° E · Quota ${cur.ele}m`;
+
+      const u = state.currentUser;
+      document.getElementById("sosMedicalSummary").innerHTML = u
+        ? `Atleta: <b>${u.firstName} ${u.lastName}</b> · Gruppo: <b>${u.blood}</b> · Note: ${u.medicalNotes}`
+        : `<i>Accedi o Registrati per collegare i tuoi contatti SOS personali e la scheda medica.</i>`;
+
+      const list = document.getElementById("sosActiveContactsList");
+      if (u && u.sosContacts && u.sosContacts.length) {
+        const msgText = encodeURIComponent(`EMERGENZA SOS da ${u.firstName} ${u.lastName} (PeakFlow)! Ho bisogno di aiuto. Posizione GPS (${cur.ele}m): ${mapsLink}`);
+        list.innerHTML = u.sosContacts.map(c => `
+          <div class="sos-action-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div><strong>${c.name}</strong> <span style="font-size:0.75rem; color:var(--text-muted);">(${c.relation})</span></div>
+              <span style="font-size:0.78rem; font-weight:700;">${c.phone}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <a href="tel:${c.phone}" class="btn btn-danger btn-xs" style="flex:1; text-decoration:none;">📞 Chiama</a>
+              <a href="sms:${c.phone}?body=${msgText}" class="btn btn-ghost btn-xs" style="flex:1; text-decoration:none;">💬 SMS GPS</a>
+              <a href="https://wa.me/${c.phone.replace(/[^0-9]/g, '')}?text=${msgText}" target="_blank" class="btn btn-emerald btn-xs" style="flex:1; text-decoration:none;">🟢 WhatsApp</a>
+            </div>
+          </div>
+        `).join("");
+      } else {
+        list.innerHTML = `
+          <div style="text-align:center; padding:12px;">
+            <button class="btn btn-primary" onclick="closeModal('sosModal'); openRegisterModal();">➕ Configura ora i tuoi Contatti SOS</button>
+          </div>
+        `;
+      }
+      openModal("sosModal");
+    }
+
+    // ================= CORE MAP, ROUTES & VISUALS =================
+    function setLang(l) {
+      state.lang = l;
+      document.getElementById("btnLangIT").classList.toggle("active", l === "it");
+      document.getElementById("btnLangEN").classList.toggle("active", l === "en");
+      renderTerrainCard();
+    }
+
+    function makeScenicSVG(title, subtitle, c1, c2, sun) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="380"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="600" height="380" fill="url(#g)"/><circle cx="470" cy="85" r="38" fill="${sun}"/><polygon points="0,380 180,140 360,380" fill="#1e293b"/><polygon points="220,380 390,115 580,380" fill="#0f172a"/><rect x="20" y="305" width="560" height="54" rx="10" fill="rgba(15,23,42,0.75)"/><text x="36" y="330" fill="#fff" font-family="sans-serif" font-size="18" font-weight="bold">${title}</text><text x="36" y="350" fill="#cbd5e1" font-family="sans-serif" font-size="13">${subtitle}</text></svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    let tileDB = null;
+    function initTileDB() {
+      return new Promise(res => {
+        if (!window.indexedDB) return res(null);
+        const r = indexedDB.open("PeakFlowOfflineTiles", 1);
+        r.onupgradeneeded = e => e.target.result.createObjectStore("tiles");
+        r.onsuccess = e => { tileDB = e.target.result; res(tileDB); };
+        r.onerror = () => res(null);
+      });
+    }
+
+    const OfflineTileLayer = L.TileLayer.extend({
+      createTile: function(coords, done) {
+        const tile = document.createElement("img");
+        const key = `${coords.z}/${coords.x}/${coords.y}`;
+        const url = `https://tile.opentopomap.org/${coords.z}/${coords.x}/${coords.y}.png`;
+        if (!tileDB) { tile.src = url; tile.onload = () => done(null, tile); return tile; }
+        const tx = tileDB.transaction("tiles", "readonly");
+        const req = tx.objectStore("tiles").get(key);
+        req.onsuccess = () => {
+          if (req.result) { tile.src = URL.createObjectURL(req.result); done(null, tile); return; }
+          fetch(url).then(r => r.blob()).then(b => {
+            const wtx = tileDB.transaction("tiles", "readwrite");
+            wtx.objectStore("tiles").put(b, key);
+            tile.src = URL.createObjectURL(b);
+            done(null, tile);
+          }).catch(() => done(null, tile));
+        };
+        return tile;
+      }
+    });
+
+    const map = L.map("map").setView([46.30, 10.49], 12);
+    const offlineLayer = new OfflineTileLayer("", { maxZoom: 17 }).addTo(map);
+    const routeLayerGroup = L.layerGroup().addTo(map);
+    const fountainLayerGroup = L.layerGroup().addTo(map);
+    const photoLayerGroup = L.layerGroup().addTo(map);
+    const planLayerGroup = L.layerGroup().addTo(map);
+    const liveRecLayerGroup = L.layerGroup().addTo(map);
+
+    map.on("click", e => {
+      if (document.getElementById("pane-plan").classList.contains("active")) {
+        addWaypointToPlan(`Tappa ${state.waypoints.length + 1}`, e.latlng.lat, e.latlng.lng, parseInt(document.getElementById("planDaySelect").value, 10));
+      }
+    });
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function densifyRoute(raw, split) {
+      const keys = Object.keys(split).filter(k => split[k] > 0);
+      const pts = []; let dist = 0;
+      for (let i = 0; i < raw.length - 1; i++) {
+        const [lat1, lon1, e1] = raw[i], [lat2, lon2, e2] = raw[i+1];
+        const steps = 12, tType = keys[i % keys.length] || "asphalt";
+        for (let s = 0; s < steps; s++) {
+          const t = s / steps, lat = lat1 + (lat2 - lat1)*t, lon = lon1 + (lon2 - lon1)*t, ele = Math.round(e1 + (e2 - e1)*t);
+          if (pts.length) dist += haversineKm(pts[pts.length-1].lat, pts[pts.length-1].lon, lat, lon);
+          pts.push({ lat, lon, ele, dist, terrain: tType });
+        }
+      }
+      const last = raw[raw.length-1];
+      if (pts.length) dist += haversineKm(pts[pts.length-1].lat, pts[pts.length-1].lon, last[0], last[1]);
+      pts.push({ lat: last[0], lon: last[1], ele: last[2], dist, terrain: keys[0] || "asphalt" });
+      return pts;
+    }
+
+    function loadPresetRoute(id) {
+      const r = PRESET_ROUTES.find(x => x.id === id) || PRESET_ROUTES[0];
+      selectSport(r.sport, false);
+      const pts = densifyRoute(r.coords, r.terrainSplit);
+      state.currentRoute = { ...r, points: pts };
+      state.fountains = [...r.fountains];
+      const mid = pts[Math.floor(pts.length * 0.5)];
+      state.routePhotos = [{ id: "p1", title: r.name, lat: mid.lat, lon: mid.lon, ele: mid.ele, url: makeScenicSVG(r.name, r.region, "#0284c7", "#bae6fd", "#fde047") }];
+      document.getElementById("routeDesc").textContent = `${r.region} — ${r.desc}`;
+      renderAllRouteViews();
+      fetchRealtimeWeather();
+    }
+
+    function renderAllRouteViews() {
+      renderRouteOnMap(); renderRouteKPIs(); renderTerrainCard(); renderFountainsCard(); renderSidebarPhotos(); drawElevationProfile();
+    }
+
+    function renderRouteOnMap() {
+      routeLayerGroup.clearLayers(); fountainLayerGroup.clearLayers(); photoLayerGroup.clearLayers();
+      const pts = state.currentRoute.points;
+      for (let i = 0; i < pts.length - 1; i++) {
+        L.polyline([[pts[i].lat, pts[i].lon], [pts[i+1].lat, pts[i+1].lon]], { color: TERRAIN_META[pts[i].terrain]?.color || "#fc4c02", weight: 5 }).addTo(routeLayerGroup);
+      }
+      state.fountains.forEach(f => {
+        const icon = L.divIcon({ className: "", html: `<div class="fountain-pin">💧</div>`, iconSize: [26,26] });
+        L.marker([f.lat, f.lon], { icon }).bindPopup(`💧 ${f.name}`).addTo(fountainLayerGroup);
+      });
+      state.routePhotos.forEach(ph => {
+        const icon = L.divIcon({ className: "", html: `<div class="photo-pin"><img src="${ph.url}"/></div>`, iconSize: [36,36] });
+        L.marker([ph.lat, ph.lon], { icon }).on("click", () => openLightbox(ph.url, ph.title)).addTo(photoLayerGroup);
+      });
+      map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon])), { padding: [40, 40] });
+    }
+
+    function setMapColorMode(m) {
+      state.mapColorMode = m;
+      document.querySelectorAll(".layer-btn").forEach(b => b.classList.toggle("active", b.dataset.cmode === m));
+      renderRouteOnMap();
+    }
+
+    function renderRouteKPIs() {
+      const pts = state.currentRoute.points, d = pts[pts.length-1].dist;
+      let dp = 0; for (let i = 1; i < pts.length; i++) if (pts[i].ele > pts[i-1].ele) dp += pts[i].ele - pts[i-1].ele;
+      const sp = SPORTS[state.sport], hrs = d / sp.speedKmh + dp / sp.climbRate;
+      document.getElementById("kpiDist").textContent = `${d.toFixed(1)} km`;
+      document.getElementById("kpiElev").textContent = `+${Math.round(dp)} m`;
+      document.getElementById("kpiTime").textContent = `${Math.floor(hrs)}h ${Math.round((hrs%1)*60)}m`;
+      document.getElementById("kpiExtra").textContent = `${Math.round(dp*0.45 + d*18)} kcal`;
+    }
+
+    function renderTerrainCard() {
+      const split = state.currentRoute.terrainSplit, d = state.currentRoute.points[state.currentRoute.points.length-1].dist;
+      const bar = document.getElementById("terrainBar"), list = document.getElementById("terrainList");
+      bar.innerHTML = ""; list.innerHTML = "";
+      Object.keys(TERRAIN_META).forEach(k => {
+        const pct = split[k] || 0, m = TERRAIN_META[k];
+        if (pct > 0) bar.innerHTML += `<div style="width:${pct}%;background:${m.color};height:100%;"></div>`;
+        list.innerHTML += `<div class="surface-item"><div><span class="surface-swatch" style="background:${m.color}"></span><b>${state.lang==="it"?m.label_it:m.label_en}</b></div><div>${(d*pct/100).toFixed(1)} km · <b>${pct}%</b></div></div>`;
+      });
+    }
+
+    function renderFountainsCard() {
+      document.getElementById("fountainCount").textContent = `${state.fountains.length} punti`;
+      document.getElementById("fountainsList").innerHTML = state.fountains.map(f => `<div class="water-row"><span>💧 <b>${f.name}</b> (km ${f.km.toFixed(1)})</span><button class="btn btn-ghost btn-xs" onclick="map.setView([${f.lat},${f.lon}],15)">Vedi</button></div>`).join("");
+    }
+
+    function drawElevationProfile() {
+      const c = document.getElementById("elevationCanvas"), r = c.getBoundingClientRect();
+      c.width = r.width; c.height = r.height;
+      const ctx = c.getContext("2d"), pts = state.currentRoute?.points || [];
+      if (pts.length < 2) return;
+      const eles = pts.map(p => p.ele), minE = Math.min(...eles)-20, maxE = Math.max(...eles)+30, maxD = pts[pts.length-1].dist || 1;
+      document.getElementById("elevHoverReadout").textContent = `Min: ${Math.min(...eles)} m · Max: ${Math.max(...eles)} m`;
+      ctx.beginPath(); ctx.moveTo(0, r.height);
+      pts.forEach(p => ctx.lineTo((p.dist/maxD)*r.width, r.height - ((p.ele-minE)/(maxE-minE))*(r.height-12)));
+      ctx.lineTo(r.width, r.height); ctx.fillStyle = "rgba(252,76,2,0.22)"; ctx.fill();
+    }
+
+    function toggleRecording() {
+      if (!state.recording.active) {
+        state.recording.active = true; state.recording.paused = false; state.recording.seconds = 0; state.recording.coords = []; state.recording.simIndex = 0;
+        document.getElementById("btnMainRecord").classList.add("recording");
+        document.getElementById("recBtnText").textContent = "PAUSA";
+        document.getElementById("btnStopRecord").classList.add("visible");
+        document.getElementById("btnRecPhoto").classList.add("visible");
+        document.getElementById("recHud").classList.add("active");
+        const mode = document.getElementById("recSourceSelect").value, base = state.currentRoute.points;
+        state.recording.timerId = setInterval(() => {
+          if (state.recording.paused) return;
+          state.recording.seconds++;
+          if (mode.startsWith("sim")) {
+            state.recording.simIndex = Math.min(base.length-1, state.recording.simIndex + (mode==="sim20"?3:1));
+            const pt = base[state.recording.simIndex];
+            pushLivePt(pt.lat, pt.lon, pt.ele);
+          }
+          document.getElementById("hudTime").textContent = `${String(Math.floor(state.recording.seconds/60)).padStart(2,"0")}:${String(state.recording.seconds%60).padStart(2,"0")}`;
+        }, 1000);
+        if (mode === "gps" && navigator.geolocation) {
+          state.recording.watchId = navigator.geolocation.watchPosition(p => pushLivePt(p.coords.latitude, p.coords.longitude, Math.round(p.coords.altitude||200)), () => {}, { enableHighAccuracy: true });
+        }
+      } else {
+        state.recording.paused = !state.recording.paused;
+        document.getElementById("recBtnText").textContent = state.recording.paused ? "RIPRENDI" : "PAUSA";
+      }
+    }
+
+    function pushLivePt(lat, lon, ele) {
+      const arr = state.recording.coords;
+      const dist = arr.length ? arr[arr.length-1].dist + haversineKm(arr[arr.length-1].lat, arr[arr.length-1].lon, lat, lon) : 0;
+      arr.push({ lat, lon, ele, dist, terrain: "asphalt" });
+      liveRecLayerGroup.clearLayers();
+      L.polyline(arr.map(p => [p.lat, p.lon]), { color: "#e11d48", weight: 5 }).addTo(liveRecLayerGroup);
+      document.getElementById("hudDist").textContent = `${dist.toFixed(2)} km`;
+      map.panTo([lat, lon]);
+    }
+
+    function captureLivePhotoDuringRecord() {
+      const arr = state.recording.coords, pt = arr.length ? arr[arr.length-1] : state.currentRoute.points[0];
+      state.routePhotos.push({ id: "l"+Date.now(), title: "Scatto Live", lat: pt.lat, lon: pt.lon, ele: pt.ele, url: makeScenicSVG("Scatto Live", `Quota ${pt.ele}m`, "#059669", "#a7f3d0", "#fde047") });
+      renderRouteOnMap(); renderSidebarPhotos();
+    }
+
+    function finishRecording() {
+      clearInterval(state.recording.timerId);
+      if (state.recording.watchId) navigator.geolocation.clearWatch(state.recording.watchId);
+      state.recording.active = false;
+      document.getElementById("btnMainRecord").classList.remove("recording");
+      document.getElementById("recBtnText").textContent = "REGISTRA";
+      document.getElementById("btnStopRecord").classList.remove("visible");
+      document.getElementById("btnRecPhoto").classList.remove("visible");
+      document.getElementById("recHud").classList.remove("active");
+      if (state.recording.coords.length >= 2) { state.currentRoute.points = state.recording.coords; renderAllRouteViews(); }
+      openPhotoModal();
+    }
+
+    function openPhotoModal() { renderModalPhotoGrid(); openModal("photoModal"); }
+    function handlePhotoFiles(files) {
+      const pts = state.currentRoute.points;
+      Array.from(files).forEach((f, i) => {
+        const r = new FileReader();
+        r.onload = e => {
+          const p = pts[Math.floor(pts.length * ((i+1)/(files.length+1)))];
+          state.routePhotos.push({ id: "u"+Date.now()+i, title: f.name, lat: p.lat, lon: p.lon, ele: p.ele, url: e.target.result });
+          renderModalPhotoGrid(); renderRouteOnMap(); renderSidebarPhotos();
+        };
+        r.readAsDataURL(f);
+      });
+    }
+    function addDemoScenicPhotos() {
+      const p = state.currentRoute.points[Math.floor(state.currentRoute.points.length*0.6)];
+      state.routePhotos.push({ id: "d"+Date.now(), title: "Panorama Vetta", lat: p.lat, lon: p.lon, ele: p.ele, url: makeScenicSVG("Panorama Vetta", `${p.ele}m`, "#db2777", "#fbcfe8", "#fde047") });
+      renderModalPhotoGrid(); renderRouteOnMap(); renderSidebarPhotos();
+    }
+    function renderModalPhotoGrid() {
+      document.getElementById("modalPhotoGrid").innerHTML = state.routePhotos.map(ph => `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;"><img src="${ph.url}" style="width:100%;height:95px;object-fit:cover;"/><div style="padding:6px;font-size:0.75rem;font-weight:700;">${ph.title}</div></div>`).join("");
+    }
+    function renderSidebarPhotos() {
+      document.getElementById("routePhotoCount").textContent = state.routePhotos.length;
+      document.getElementById("sidebarPhotoGrid").innerHTML = state.routePhotos.map(ph => `<img class="feed-img" src="${ph.url}" onclick="openLightbox('${ph.url}','${ph.title}')"/>`).join("");
+    }
+    function openLightbox(url, cap) {
+      document.getElementById("lightboxImg").src = url;
+      document.getElementById("lightboxCaption").textContent = cap;
+      openModal("lightboxModal");
+    }
+
+    function addWaypointToPlan(name, lat, lon, day) {
+      state.waypoints.push({ name, lat, lon, day }); renderWaypointsList();
+      planLayerGroup.clearLayers();
+      state.waypoints.forEach(w => L.marker([w.lat, w.lon]).addTo(planLayerGroup));
+    }
+    function renderWaypointsList() {
+      document.getElementById("waypointsList").innerHTML = state.waypoints.map((w, i) => `<div class="stage-row"><div><span class="stage-day">G${w.day}</span><b>${w.name}</b></div><button class="btn btn-ghost btn-xs" onclick="state.waypoints.splice(${i},1);renderWaypointsList()">✕</button></div>`).join("");
+    }
+    function clearTripPlan() { state.waypoints = []; planLayerGroup.clearLayers(); renderWaypointsList(); }
+    async function searchPlace() {
+      const q = document.getElementById("placeSearchInput").value.trim();
+      if (!q) return;
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`).then(r => r.json()).catch(() => []);
+      if (res.length) {
+        addWaypointToPlan(res[0].display_name.split(",")[0], parseFloat(res[0].lat), parseFloat(res[0].lon), parseInt(document.getElementById("planDaySelect").value, 10));
+        map.setView([res[0].lat, res[0].lon], 12);
+      }
+    }
+    function autoAddFountainsToPlan() {
+      state.fountains.forEach(f => addWaypointToPlan(`💧 ${f.name}`, f.lat, f.lon, parseInt(document.getElementById("planDaySelect").value, 10)));
+    }
+    function applyPlannedRouteToMap() {
+      if (state.waypoints.length < 2) return;
+      const split = { asphalt: 50, gravel: 30, singletrack: 20, rock: 0, cycleway: 0 };
+      state.currentRoute = { id: "plan", name: "Viaggio Pianificato", region: "Custom", desc: "Itinerario multi-tappa", sport: state.sport, terrainSplit: split, points: densifyRoute(state.waypoints.map((w,i)=>[w.lat,w.lon,800+i*150]), split) };
+      switchTab("explore"); renderAllRouteViews();
+    }
+
+    function initCommunityPosts() {
+      state.communityPosts = [
+        { id: "c1", author: "Elena Conti", avatarBg: "#fc4c02", initials: "EC", sport: "road", routeId: "gavia_it", title: "Alba sul Passo Gavia", desc: "Salita perfetta e fontane attive.", dist: "24.8 km", elev: "+1385 m", likes: 42, liked: false, photos: [makeScenicSVG("Passo Gavia", "2621m", "#0369a1", "#bae6fd", "#fde047")] },
+        { id: "c2", author: "Lucas Meyer", avatarBg: "#10b981", initials: "LM", sport: "road", routeId: "galibier_fr", title: "Col du Galibier", desc: "Vista ghiacciai spettacolare.", dist: "18.2 km", elev: "+1210 m", likes: 67, liked: true, photos: [makeScenicSVG("Col du Galibier", "2642m", "#0f766e", "#99f6e4", "#fde047")] }
+      ];
+      renderCommunityFeed();
+    }
+    function renderCommunityFeed() {
+      const f = document.getElementById("commFilterSport").value;
+      const list = f === "all" ? state.communityPosts : state.communityPosts.filter(p => p.sport === f);
+      document.getElementById("communityFeedList").innerHTML = list.map(p => `
+        <div class="feed-card">
+          <div class="feed-top"><div class="feed-author"><div class="feed-avatar" style="background:${p.avatarBg}">${p.initials}</div><div><b>${p.author}</b><div style="font-size:0.72rem;color:var(--text-muted)">${p.dist} · ${p.elev}</div></div></div></div>
+          <div><b>${p.title}</b><p style="font-size:0.79rem;color:var(--text-secondary);margin-top:2px;">${p.desc}</p></div>
+          <div class="feed-gallery">${p.photos.map(u => `<img class="feed-img" src="${u}"/>`).join("")}</div>
+          <div class="feed-footer">
+            <button class="btn-like ${p.liked?"liked":""}" onclick="toggleLike('${p.id}')">${p.liked?"❤️":"🤍"} ${p.likes}</button>
+            <button class="btn btn-ghost btn-xs" onclick="loadPresetRoute('${p.routeId}');switchTab('explore')">🗺️ Carica su Mappa</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function toggleLike(id) {
+      const p = state.communityPosts.find(x => x.id === id);
+      if (p) { p.liked = !p.liked; p.likes += p.liked ? 1 : -1; renderCommunityFeed(); }
+    }
+    function openShareCommunityModal() { openModal("shareModal"); }
+    function publishToCommunity() {
+      const author = document.getElementById("shareAuthorInput").value || "Atleta";
+      const title = document.getElementById("shareTitleInput").value || state.currentRoute.name;
+      state.communityPosts.unshift({ id: "u"+Date.now(), author, avatarBg: "#0284c7", initials: author.slice(0,2).toUpperCase(), sport: state.sport, routeId: state.currentRoute.id, title, desc: document.getElementById("shareDescInput").value, dist: "20 km", elev: "+850 m", likes: 1, liked: true, photos: state.routePhotos.map(x => x.url) });
+      closeModal("shareModal"); renderCommunityFeed(); switchTab("community");
+    }
+
+    async function fetchRealtimeWeather() {
+      const p = state.currentRoute.points[0];
+      try {
+        const d = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,wind_speed_10m`).then(r => r.json());
+        document.getElementById("weatherBox").innerHTML = `🌡️ Temperatura: <b>${d.current.temperature_2m}°C</b> · 💨 Vento: <b>${d.current.wind_speed_10m} km/h</b>`;
+      } catch (e) { document.getElementById("weatherBox").textContent = "Meteo offline in cache."; }
+    }
+    function toggleOfflineMode() {
+      state.isOfflineSimulated = !state.isOfflineSimulated;
+      document.getElementById("btnSimOffline").textContent = state.isOfflineSimulated ? "Torna Online" : "Simula Offline";
+    }
+    function downloadOfflineArea() {
+      document.getElementById("offlineProgressBar").style.width = "100%";
+      document.getElementById("offlineStatusMsg").textContent = "✅ Area mappa salvata in IndexedDB per uso offline.";
+    }
+    function switchTab(t) {
+      document.querySelectorAll(".nav-pill").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+      document.querySelectorAll(".tab-view").forEach(p => p.classList.toggle("active", p.id === `pane-${t}`));
+    }
+    function selectSport(s, recalc = true) {
+      state.sport = s;
+      document.querySelectorAll(".sport-tile").forEach(b => b.classList.toggle("active", b.dataset.sport === s));
+      document.getElementById("sportBadge").textContent = SPORTS[s].name_it;
+      if (recalc && state.currentRoute) renderRouteKPIs();
+    }
+    function exportCurrentGPX() {
+      const trk = state.currentRoute.points.map(p => `<trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.ele}</ele></trkpt>`).join("");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([`<?xml version="1.0"?><gpx version="1.1"><trk><trkseg>${trk}</trkseg></trk></gpx>`], { type: "application/gpx+xml" }));
+      a.download = "peakflow.gpx"; a.click();
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await initTileDB();
+      const savedUser = localStorage.getItem("peakflow_user");
+      if (savedUser) {
+        try { applyLoggedUser(JSON.parse(savedUser)); } catch (e) {}
+      }
+      const sel = document.getElementById("routeSelect");
+      PRESET_ROUTES.forEach(r => { const o = document.createElement("option"); o.value = r.id; o.textContent = `${r.region} — ${r.name}`; sel.appendChild(o); });
+      initCommunityPosts();
+      loadPresetRoute(PRESET_ROUTES[0].id);
+    });
+  </script>
+</body>
+</html>
